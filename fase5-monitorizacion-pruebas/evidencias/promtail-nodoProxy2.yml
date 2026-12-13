@@ -1,0 +1,40 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+
+clients:
+  - url: http://192.168.120.90:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: syslog
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: syslog
+          host: nodoProxy2
+          grupo: proxies
+          __path__: /var/log/syslog
+  - job_name: journal
+    journal:
+      max_age: 12h
+      labels:
+        job: journal
+        host: nodoProxy2
+        grupo: proxies
+    relabel_configs:
+      - source_labels: ['__journal__systemd_unit']
+        regex: '(mariadb|mysql|keepalived|glusterd|nginx|php8.3-fpm|garb)\.service'
+        action: keep
+      - source_labels: ['__journal__systemd_unit']
+        target_label: unit
+  - job_name: nginx
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: nginx
+          host: nodoProxy2
+          grupo: proxies
+          __path__: /var/log/nginx/*.log
